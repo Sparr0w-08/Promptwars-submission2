@@ -11,7 +11,8 @@ from typing import Any
 
 import yaml
 
-from disasterai.context.osm_worldpop import _load_flood_geometries, _point_in_polygon_geom
+from disasterai.context.osm_worldpop import _load_flood_geometries
+from disasterai.geo_utils import haversine_m, point_in_polygon_geom
 from disasterai.schemas import ZoneAssessment
 
 IST_TZ = timezone(timedelta(hours=5, minutes=30))
@@ -31,16 +32,6 @@ def select_india_utm_epsg(lon: float) -> str:
     if lon < 84.0:
         return "EPSG:32644"  # Chennai / Tamil Nadu / East Coast
     return "EPSG:32645"
-
-
-def haversine_m(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
-    """Great-circle distance in meters between two (lon, lat) coordinates."""
-    r = 6_371_000.0
-    phi1, phi2 = math.radians(lat1), math.radians(lat2)
-    dphi = math.radians(lat2 - lat1)
-    dlambda = math.radians(lon2 - lon1)
-    a = math.sin(dphi / 2.0) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2.0) ** 2
-    return 2.0 * r * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
 
 
 def _latlng_to_h3_cell(lat: float, lon: float, res: int = 9, h3_module: Any | None = None) -> tuple[str, tuple[float, float]]:
@@ -102,7 +93,7 @@ def _estimate_flood_fraction(
         for dy in offsets:
             total += 1
             px, py = cx + dx, cy + dy
-            if any(_point_in_polygon_geom(px, py, fg) for fg in flood_geoms):
+            if any(point_in_polygon_geom(px, py, fg) for fg in flood_geoms):
                 hits += 1
     return hits / total
 

@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import tempfile
 import time
 from pathlib import Path
 from typing import Any, Sequence
 
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 
 def create_dummy_onnx_model(out_path: str | Path, imgsz: int = 640) -> Path:
@@ -60,8 +63,8 @@ def create_dummy_onnx_model(out_path: str | Path, imgsz: int = 640) -> Path:
             opset_version=17,
         )
         return path
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("PyTorch ONNX export unavailable (%s); trying onnx helper.", exc)
 
     if onnx is not None:
         from onnx import TensorProto, helper

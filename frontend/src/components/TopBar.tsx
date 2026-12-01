@@ -33,8 +33,17 @@ export const TopBar: React.FC<TopBarProps> = ({
         setExportOpen(false);
       }
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setExportOpen(false);
+      }
+    };
     document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   return (
@@ -96,6 +105,9 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={() => setExportOpen((prev) => !prev)}
+              aria-expanded={exportOpen}
+              aria-haspopup="menu"
+              aria-controls="export-data-menu"
               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="h-3.5 w-3.5 text-emerald-400" />
@@ -104,9 +116,15 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
 
             {exportOpen && (
-              <div className="absolute right-0 mt-2 w-56 rounded-lg border border-slate-700 bg-[#0F172A] p-1.5 shadow-2xl z-[1100]">
+              <div
+                id="export-data-menu"
+                role="menu"
+                aria-label="Export mission data"
+                className="absolute right-0 mt-2 w-56 rounded-lg border border-slate-700 bg-[#0F172A] p-1.5 shadow-2xl z-[1100]"
+              >
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     downloadDetectionsGeoJson(mission);
                     setExportOpen(false);

@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from typing import Any
 
 from disasterai.agents.assessor import load_agent_config
 from disasterai.schemas import ZoneAssessment, ZoneRecommendation
+
+logger = logging.getLogger(__name__)
 
 
 def _template_rationale(
@@ -82,7 +85,8 @@ def _call_gemini_explainer(
         text = getattr(response, "text", None)
         if isinstance(text, str) and text.strip():
             return text.strip()
-    except Exception:
+    except Exception as exc:
+        logger.warning("Gemini explainer failed for %s; using template fallback: %s", zone.zone_id, exc)
         return None
     return None
 

@@ -11,6 +11,7 @@ from typing import Any
 import networkx as nx
 import numpy as np
 
+from disasterai.geo_utils import point_in_polygon_geom
 from disasterai.satellite.gee_flood import load_aoi_geometry
 
 CRITICAL_FACILITY_TAGS: tuple[str, ...] = (
@@ -57,37 +58,7 @@ def _aoi_bounds(aoi_geometry: dict[str, Any]) -> tuple[float, float, float, floa
     return min(lons), min(lats), max(lons), max(lats)
 
 
-def _point_in_ring(x: float, y: float, ring: list[list[float]]) -> bool:
-    """Ray-casting point-in-polygon check for a 2D [lon, lat] ring."""
-    inside = False
-    n = len(ring)
-    if n < 3:
-        return False
-    j = n - 1
-    for i in range(n):
-        xi, yi = ring[i][0], ring[i][1]
-        xj, yj = ring[j][0], ring[j][1]
-        if ((yi > y) != (yj > y)) and (x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-15) + xi):
-            inside = not inside
-        j = i
-    return inside
-
-
-def _point_in_polygon_geom(x: float, y: float, geom: dict[str, Any]) -> bool:
-    """Check if (x, y) lies inside a GeoJSON Polygon or MultiPolygon."""
-    gtype = geom.get("type")
-    coords = geom.get("coordinates", [])
-    if gtype == "Polygon":
-        if not coords or not _point_in_ring(x, y, coords[0]):
-            return False
-        return not any(_point_in_ring(x, y, hole) for hole in coords[1:])
-    if gtype == "MultiPolygon":
-        for poly in coords:
-            if poly and _point_in_ring(x, y, poly[0]) and not any(
-                _point_in_ring(x, y, hole) for hole in poly[1:]
-            ):
-                return True
-    return False
+_point_in_polygon_geom = point_in_polygon_geom
 
 
 def _segments_intersect(
